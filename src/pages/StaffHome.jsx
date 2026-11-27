@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../lib/store';
 import { api } from '../lib/api';
-import { num, todayStr } from '../lib/util';
+import { num, todayStr, initial } from '../lib/util';
 import { Seg } from '../components/ui';
 import Topbar from '../components/Topbar';
 import Icon from '../components/icons';
@@ -11,17 +11,18 @@ import { useDay, DayKpis, DayJournal, DaySales, DayOthers } from '../components/
 
 // شاشة الموظفين: تسجيل فاتورة / مصروف / سحب + يومية النهارده
 export default function StaffHome() {
-  const { settings, toast, fail } = useApp();
+  const { settings, toast, fail, profile } = useApp();
+  const me = profile?.full_name || null;        // حساب شخصي: اسم الموظفة ثابت على كل تسجيل
   const date = todayStr();
   const day = useDay(date);
-  const ann = useAnnouncements();
+  const ann = useAnnouncements(me);
   const gate = useAnnounceGate(ann);
-  const [who, setWho] = useState(null);
+  const [who, setWho] = useState(me);
   const [shake, setShake] = useState(0);
   const [tab, setTab] = useState('sale');
   const [open, setOpen] = useState(null);
   const needWho = () => { toast('اختار اسمك الأول', 'err'); setShake((x) => x + 1); document.getElementById('who')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-  const done = () => { setWho(null); day.reload(); };
+  const done = () => { setWho(me); day.reload(); };
 
   return (
     <div className="staff">
@@ -38,7 +39,9 @@ export default function StaffHome() {
 
       <div className="split">
         <div className="stack">
-          <WhoPicker value={who} onChange={setWho} shakeKey={shake} />
+          {me ? (
+            <section className="card who-card who-me"><span className="av">{initial(me)}</span><div><b>بتسجلي باسم {me}</b><small>أي فاتورة أو مصروف أو سحب هيتسجل باسمك تلقائي</small></div></section>
+          ) : <WhoPicker value={who} onChange={setWho} shakeKey={shake} />}
           <div className="tabs" role="tablist">
             {[['sale', 'فاتورة بيع'], ['expense', 'مصروف'], ['withdraw', 'سحب موظف']].map(([k, l]) => (
               <button type="button" role="tab" aria-selected={tab === k} key={k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>

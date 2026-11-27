@@ -28,6 +28,9 @@ export const api = {
   fixed: async (month) => (await supabase.from('fixed_costs').select('*').eq('month', month).maybeSingle()).data,
   saveFixed: async (month, patch) => ok(await supabase.from('fixed_costs').upsert({ month, ...patch })),
 
+  // أسماء الموظفين اللي ليهم حسابات (بتشتغل قبل تسجيل الدخول)
+  loginNames: async () => ok(await supabase.rpc('login_names')),
+
   // التعميمات
   announcements: async () => ok(await supabase.from('announcements').select('*').order('created_at', { ascending: false })),
   announcementReads: async () => ok(await supabase.from('announcement_reads').select('*')),

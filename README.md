@@ -28,15 +28,19 @@
 3. **اقفل التسجيل العام** (مهم جدًا): **Authentication ← Sign In / Providers**، واقفل **Allow new users to sign up**. كده محدش يقدر يعمل حساب غير انت.
 
 ### 2) الحسابات
-1. **Authentication ← Users ← Add user ← Create new user**، واعمل حسابين، وعلّم على **Auto Confirm User** في الاتنين:
-   - حساب المدير، مثلًا `admin@artikka.shop` برقم سري قوي.
-   - حساب الموظفين، مثلًا `staff@artikka.shop` برقم سري للموظفين.
-2. خلّي حساب المدير «مدير». من **SQL Editor** شغّل الأمر ده، وغيّر الإيميل لو استخدمت إيميل تاني:
+1. **Authentication ← Users ← Add user ← Create new user**، وعلّم على **Auto Confirm User**:
+   - **حساب المدير** بإيميلك ورقم سري قوي.
+   - **حساب لكل موظف**، مثلًا `rahma@artikka.shop`. الإيميل ده مجرد اسم للحساب، مش لازم يكون حقيقي.
+2. من **SQL Editor** حدّد مين المدير، واكتب اسم كل موظف:
    ```sql
-   update public.profiles set role = 'admin', full_name = 'المدير' where email = 'admin@artikka.shop';
+   update public.profiles set role = 'admin', full_name = 'المدير' where email = 'إيميلك';
+   update public.profiles set full_name = 'رحمة' where email = 'rahma@artikka.shop';
+   update public.settings set employees = array['رحمة', 'ريتاج'] where id = 1;
    ```
 
-> كل الموظفين بيدخلوا بحساب الموظفين، وكل واحد بيختار اسمه قبل كل تسجيل. أسماء الموظفين بتتعدل من **الإعدادات** جوه المنصة.
+> **الموظف اللي ليه `full_name`** بيظهر اسمه في شاشة الدخول («مين انتي؟»)، واسمه بيتثبت على أي فاتورة أو مصروف أو سحب يسجله. قاعدة البيانات نفسها بتمنعه يسجل باسم زميله، فحسابات الحوافز بتبقى مظبوطة.
+>
+> **عشان تضيف موظف جديد بعد كده:** اعمله حساب من Users، واكتب اسمه في `full_name` بنفس الأمر اللي فوق، وضيف اسمه في **الإعدادات ← الموظفين** جوه المنصة.
 
 ### 3) التشغيل على جهازك (اختياري)
 ```bash

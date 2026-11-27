@@ -36,6 +36,12 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
 $$;
 
+-- اسم الموظف لو داخل بحسابه الشخصي (null لو حساب مشترك)
+create or replace function public.my_name() returns text
+language sql stable security definer set search_path = public as $$
+  select nullif(full_name, '') from public.profiles where id = auth.uid()
+$$;
+
 -- ---------- الإعدادات (صف واحد) ----------
 create table if not exists public.settings (
   id            int primary key default 1 check (id = 1),
@@ -357,8 +363,42 @@ create policy "ann: admin write" on public.announcements for all to authenticate
 create policy "ann reads: read" on public.announcement_reads for select to authenticated using (true);
 create policy "ann reads: confirm" on public.announcement_reads for insert to authenticated
   with check (exists (select 1 from public.announcements a where a.id = announcement_id
-                      and a.active and (a.expires_at is null or a.expires_at >= public.shop_today())));
+                      and a.active and (a.expires_at is null or a.expires_at >= public.shop_today()))
+              -- الموظف اللي ليه حساب باسمه بيأكد باسمه هو بس
+              and (public.is_admin() or public.my_name() is null or reader = public.my_name()));
 create policy "ann reads: admin delete" on public.announcement_reads for delete to authenticated using (public.is_admin());
+
+-- =====================================================================
+--  حسابات الموظفين الشخصية
+--  لو الموظف داخل بحسابه (ليه اسم في profiles.full_name)، اسمه بيتثبت على أي تسجيل
+--  غصب عنه — محدش يقدر يسجل باسم زميله، فحسابات الحوافز تبقى مظبوطة.
+-- =====================================================================
+create or replace function public.force_my_name() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n text := public.my_name();
+begin
+  if not public.is_admin() and n is not null then
+    new.by_name := n;
+    if tg_table_name = 'staff_withdrawals' then new.emp := n; end if;
+  end if;
+  return new;
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['sales','expenses','staff_withdrawals'] loop
+    execute format('drop trigger if exists force_name_%1$s on public.%1$s', t);
+    execute format('create trigger force_name_%1$s before insert on public.%1$s for each row execute function public.force_my_name()', t);
+  end loop;
+end $$;
+
+-- أسماء الموظفين اللي ليهم حسابات — بتظهر في شاشة الدخول (قبل تسجيل الدخول)
+create or replace function public.login_names()
+returns table (name text, email text)
+language sql stable security definer set search_path = public as $$
+  select full_name, email from public.profiles
+  where role = 'staff' and coalesce(full_name, '') <> '' order by full_name
+$$;
+revoke all on function public.login_names() from public;
+grant execute on function public.login_names() to anon, authenticated;
 
 -- =====================================================================
 --  صلاحيات الوصول للجداول (المستخدمين المسجلين بس — والصفوف بتتحكم فيها RLS فوق)

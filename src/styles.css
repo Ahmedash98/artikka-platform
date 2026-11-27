@@ -508,6 +508,7 @@ button.row-main:hover b { color: var(--kraft-600); }
 .ann-reads .hint { margin: 0 0 0 4px; }
 .read-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 4px 14px 4px 5px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--white); cursor: pointer; font-weight: 700; transition: background .2s var(--ease), transform .15s var(--spring); }
 .read-chip:hover:not(:disabled) { border-color: var(--kraft); transform: translateY(-1px); }
+.read-chip.other { opacity: .5; cursor: default; }
 .read-chip.done { background: var(--leaf-soft); border-color: transparent; color: var(--leaf); cursor: default; animation: popnum .4s var(--spring); }
 .read-chip.done .av { background: var(--leaf); color: var(--white); }
 .ann-foot { padding: 14px 24px 22px; border-top: 1px solid var(--line); display: flex; }
@@ -598,6 +599,22 @@ button.row-main:hover b { color: var(--kraft-600); }
 .lo-txt small { color: var(--ink-3); font-size: 13px; }
 .lo-go { font-size: 28px; line-height: 1; color: var(--kraft); transition: transform .2s var(--ease); }
 .login-option:hover .lo-go { transform: translateX(-5px); }
+.name-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.name-card {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px;
+  border-radius: var(--r-lg); background: var(--white); box-shadow: var(--lift); text-align: center;
+  transition: transform .22s var(--spring), box-shadow .22s var(--ease); animation: rise .45s var(--ease) both; animation-delay: calc(var(--i) * 70ms);
+}
+.name-card b { font-family: var(--display); font-size: 18px; color: var(--ink); }
+.name-card .av.lg { width: 56px; height: 56px; font-size: 22px; background: var(--sage-100); color: var(--sage-900); transition: transform .3s var(--spring), background .2s; }
+.name-card:hover { transform: translateY(-3px); box-shadow: var(--lift-hi); }
+.name-card:hover .av { transform: scale(1.1) rotate(-6deg); background: var(--blush); color: var(--kraft-900); }
+.name-card:active { transform: scale(.97); }
+.name-card:focus-visible { box-shadow: var(--focus), var(--lift); }
+.who-me { display: flex; align-items: center; gap: 12px; }
+.who-me .av { width: 44px; height: 44px; font-size: 18px; background: var(--sage); color: var(--kraft-900); }
+.who-me b { font-family: var(--display); font-size: 18px; }
+.who-me small { display: block; color: var(--ink-3); font-size: 13px; }
 .login-sheet .link { align-self: center; color: var(--kraft-600); animation: fade .6s var(--ease) .85s both; }
 .sheet-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--ink-3); cursor: pointer; font-weight: 700; padding: 2px 0; }
 .sheet-back:hover { color: var(--ink); }

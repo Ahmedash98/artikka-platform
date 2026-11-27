@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase, ACCOUNTS } from '../lib/supabase';
-import { errMsg } from '../lib/api';
-import { dayName, dmy, todayStr } from '../lib/util';
+import { api, errMsg } from '../lib/api';
+import { dayName, dmy, todayStr, initial } from '../lib/util';
 import { FallingPetals, Sprig } from '../components/flora';
 import { playWelcome } from '../components/Welcome';
 import Icon from '../components/icons';
@@ -19,16 +19,21 @@ export default function Login() {
   const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [names, setNames] = useState([]);       // الموظفين اللي ليهم حسابات شخصية
+  const [pick, setPick] = useState(null);       // الموظف اللي اختار اسمه
+  useEffect(() => { api.loginNames().then((n) => setNames(n || [])).catch(() => {}); }, []);
+  const staffEnabled = names.length > 0 || !!ACCOUNTS.staff;
 
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
-    const em = as === 'email' ? email.trim() : ACCOUNTS[as];
+    const em = as === 'email' ? email.trim() : as === 'staff' ? (pick?.email || ACCOUNTS.staff) : ACCOUNTS.admin;
     playWelcome.arm(as);                          // تجهيز أنيميشن الترحيب قبل ما الجلسة تتغير
     const { error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
     setBusy(false);
     if (error) { playWelcome.disarm(); setErr(errMsg(error)); setPass(''); }
   };
-  const back = () => { setAs(null); setErr(''); setPass(''); };
+  const back = () => { if (pick && names.length) { setPick(null); setMoved(true); } else setAs(null); setErr(''); setPass(''); };
+  const choosingName = as === 'staff' && names.length > 0 && !pick;
 
   return (
     <div className="login">
@@ -47,12 +52,12 @@ export default function Login() {
           <p className="num">{dayName(todayStr())}، {dmy(todayStr())}</p>
         </div>
 
-        <div className={`login-sheet ${moved ? 'step' : ''}`} key={as || 'choose'}>
+        <div className={`login-sheet ${moved ? 'step' : ''}`} key={`${as || 'choose'}-${pick?.email || ''}`}>
           {!as ? (
             <>
               <p className="sheet-title">اختار نوع الدخول</p>
               {OPTIONS.map((o, i) => (
-                <button type="button" key={o.key} className="login-option" style={{ '--i': i }} onClick={() => setAs(o.key)} disabled={!ACCOUNTS[o.key]}>
+                <button type="button" key={o.key} className="login-option" style={{ '--i': i }} onClick={() => setAs(o.key)} disabled={o.key === 'staff' ? !staffEnabled : !ACCOUNTS[o.key]}>
                   <span className="lo-ic" aria-hidden="true">{o.ic}</span>
                   <span className="lo-txt"><b>{o.title}</b><small>{o.sub}</small></span>
                   <span className="lo-go" aria-hidden="true">‹</span>
@@ -60,10 +65,22 @@ export default function Login() {
               ))}
               <button type="button" className="link" onClick={() => setAs('email')}>دخول بإيميل تاني</button>
             </>
+          ) : choosingName ? (
+            <>
+              <button type="button" className="sheet-back" onClick={back}><Icon name="close" size={16} /> رجوع</button>
+              <p className="sheet-title">🧾 مين انتي؟</p>
+              <div className="name-grid">
+                {names.map((n, i) => (
+                  <button type="button" key={n.email} className="name-card" style={{ '--i': i }} onClick={() => setPick(n)}>
+                    <span className="av lg">{initial(n.name)}</span><b>{n.name}</b>
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
             <form onSubmit={submit} className={err ? 'shake' : ''} key={err}>
               <button type="button" className="sheet-back" onClick={back}><Icon name="close" size={16} /> رجوع</button>
-              <p className="sheet-title">{as === 'admin' ? '🔐 دخول المدير' : as === 'staff' ? '🧾 دخول الموظفين' : 'دخول بالإيميل'}</p>
+              <p className="sheet-title">{as === 'admin' ? '🔐 دخول المدير' : as === 'staff' ? (pick ? `🌸 أهلًا يا ${pick.name}` : '🧾 دخول الموظفين') : 'دخول بالإيميل'}</p>
               {as === 'email' && <input className="input" type="email" dir="ltr" autoComplete="username" placeholder="الإيميل" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />}
               <input className="input pin" type="password" autoComplete="current-password" placeholder="الرقم السري" value={pass}
                 onChange={(e) => setPass(e.target.value)} required autoFocus={as !== 'email'} aria-label="الرقم السري" />

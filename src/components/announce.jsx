@@ -21,7 +21,8 @@ export function ago(ts) {
 }
 
 // التعميمات الشغالة + مين قراها + اللي لسه فيه موظف مقراهوش
-export function useAnnouncements() {
+// me = اسم الموظفة لو داخلة بحسابها: وقتها التنبيه يخص اللي هي لسه مقرتهوش بس
+export function useAnnouncements(me = null) {
   const { settings } = useApp();
   const q = useLoad(async () => {
     const [list, reads] = await Promise.all([api.announcements(), api.announcementReads()]);
@@ -34,9 +35,9 @@ export function useAnnouncements() {
       .sort((a, b) => (b.pinned - a.pinned) || (RANK[a.level] - RANK[b.level]) || b.created_at.localeCompare(a.created_at));
     const readBy = {};
     (q.data?.reads || []).forEach((r) => ((readBy[r.announcement_id] ||= {})[r.reader] = r.read_at));
-    const pending = live.filter((a) => emps.some((e) => !readBy[a.id]?.[e]));
-    return { all: q.data?.list || [], live, readBy, pending, emps, loading: q.loading, reload: q.reload };
-  }, [q.data, q.loading, settings]); // eslint-disable-line react-hooks/exhaustive-deps
+    const pending = me ? live.filter((a) => !readBy[a.id]?.[me]) : live.filter((a) => emps.some((e) => !readBy[a.id]?.[e]));
+    return { all: q.data?.list || [], live, readBy, pending, emps, me, loading: q.loading, reload: q.reload };
+  }, [q.data, q.loading, settings, me]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const SEEN = 'artikka-ann-seen';
@@ -89,7 +90,7 @@ export function AnnounceOverlay({ ann, onClose }) {
                 {ann.emps.map((n) => {
                   const done = ann.readBy[a.id]?.[n];
                   return (
-                    <button type="button" key={n} disabled={!!done || busy === a.id + n} className={`read-chip ${done ? 'done' : ''}`} onClick={() => confirm(a, n)}>
+                    <button type="button" key={n} disabled={!!done || busy === a.id + n || (ann.me && n !== ann.me)} className={`read-chip ${done ? 'done' : ''} ${ann.me && n !== ann.me && !done ? 'other' : ''}`} onClick={() => confirm(a, n)}>
                       <span className="av sm">{done ? <Icon name="check" size={14} /> : initial(n)}</span>{n}
                     </button>
                   );
