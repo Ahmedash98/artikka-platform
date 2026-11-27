@@ -17,6 +17,7 @@ import Settings from './pages/Settings';
 import Audit from './pages/Audit';
 import Announcements from './pages/Announcements';
 import Welcome from './components/Welcome';
+import { asset } from './lib/util';
 
 const NAV = [
   { group: 'الشغل اليومي', items: [['/', 'اليوم', 'today'], ['/sales', 'المبيعات', 'sales'], ['/drawer', 'كشف الدرج', 'drawer'], ['/announcements', 'التعميمات', 'announce']] },
@@ -35,7 +36,7 @@ function Shell({ children }) {
   return (
     <div className="shell">
       <aside className={`side ${open ? 'open' : ''}`} aria-label="القائمة">
-        <div className="side-brand"><img src="/logo.webp" alt="Artikka Gifts Store" width="132" height="132" /><span>{settings?.shop_name}</span></div>
+        <div className="side-brand"><img src={asset('logo.webp')} alt="Artikka Gifts Store" width="132" height="132" /><span>{settings?.shop_name}</span></div>
         <nav>
           {NAV.map((g, i) => (
             <div className="nav-group" key={i}>
@@ -67,11 +68,11 @@ export default function App() {
 
 function Screens() {
   const { session, isAdmin, ready } = useApp();
-  if (session === undefined || (session && !ready)) return <div className="boot"><img src="/logo.webp" alt="Artikka" width="200" height="200" /><Bloom size={52} /></div>;
+  if (session === undefined || (session && !ready)) return <div className="boot"><img src={asset('logo.webp')} alt="Artikka" width="200" height="200" /><Bloom size={52} /></div>;
   if (!session) return <Login />;
   if (!isAdmin) return <StaffHome />;
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter basename={import.meta.env.BASE_URL} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Shell>
         <Routes>
           <Route path="/" element={<AdminToday />} />

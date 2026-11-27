@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
-import { dayName, dmy, todayStr, TZ } from '../lib/util';
+import { dayName, dmy, todayStr, TZ, asset } from '../lib/util';
 import Icon from './icons';
 import { Bell } from './announce';
 
@@ -16,7 +16,7 @@ export default function Topbar({ title, bellCount, onBell, action, onMenu, logo 
   return (
     <header className="topbar">
       {onMenu && <button type="button" className="tb-icon menu-btn" aria-label="القائمة" onClick={onMenu}><Icon name="menu" /></button>}
-      {logo && <img src="/logo.webp" alt="Artikka" className="tb-logo" width="48" height="48" />}
+      {logo && <img src={asset('logo.webp')} alt="Artikka" className="tb-logo" width="48" height="48" />}
       <div className="tb-greet">
         <b>{greeting(hourNow())}{name ? `، ${name}` : ''} <span className="wave" aria-hidden="true">🌸</span></b>
         <span>{title || `${dayName(todayStr())} ${dmy(todayStr())}`}</span>

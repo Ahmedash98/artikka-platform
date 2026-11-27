@@ -3,6 +3,8 @@ export const TZ = 'Africa/Cairo';
 export const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 export const OWNER = 'المدير';
+// مسار الملفات العامة (الموقع ممكن يشتغل من فولدر فرعي زي GitHub Pages)
+export const asset = (file) => `${import.meta.env.BASE_URL}${file}`;
 
 export const todayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 export const dayName = (d) => (d ? DAYS[new Date(d + 'T00:00:00').getDay()] : '');

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
 import { burstPetals } from './flora';
+import { asset } from '../lib/util';
 
 // أنيميشن الترحيب بعد تسجيل الدخول: دايرة بتفتح من النص، اللوجو بيطلع، وبتلات ورد بتنطلق
 let armed = null;
@@ -38,7 +39,7 @@ export default function Welcome() {
     <div className={`welcome ${show}`} onClick={() => setShow('out')} role="status" aria-live="polite">
       <div className="welcome-bloom">
         <span className="welcome-ring" />
-        <img src="/logo.webp" alt="" width="180" height="180" />
+        <img src={asset('logo.webp')} alt="" width="180" height="180" />
       </div>
       <h2>{who === 'admin' ? `أهلًا بيك${name ? ` يا ${name}` : ''} 🌸` : `${greeting()} 🌸`}</h2>
       <p>{who === 'admin' ? 'كل حاجة جاهزة قدامك' : 'يلا نبدأ يوم حلو وبيع كتير'}</p>

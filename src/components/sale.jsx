@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib/store';
 import { api } from '../lib/api';
-import { fmt, num, dmy, dayName, initial, lineQty, lineTotal, saleSub, saleTotal, OWNER } from '../lib/util';
+import { fmt, num, dmy, dayName, initial, lineQty, lineTotal, saleSub, saleTotal, OWNER, asset } from '../lib/util';
 import { Modal, MethodTag, Seg } from './ui';
 import { burstFrom } from './flora';
 
@@ -179,7 +179,7 @@ export function printSale(s, settings) {
   const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const w = window.open('', '_blank', 'width=380,height=640');
   if (!w) return alert('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة');
-  const logo = `${location.origin}/logo.png`;
+  const logo = new URL(asset('logo.png'), location.href).href;
   w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${s.no}</title><style>
     body{font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;width:72mm;margin:0 auto;padding:8px;font-size:13px;color:#2c2218}
     img{display:block;width:120px;height:120px;margin:0 auto 6px}.c{text-align:center;color:#6b5a47;font-size:12px}

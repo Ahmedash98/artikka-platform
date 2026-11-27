@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase, ACCOUNTS } from '../lib/supabase';
 import { api, errMsg } from '../lib/api';
-import { dayName, dmy, todayStr, initial } from '../lib/util';
+import { dayName, dmy, todayStr, initial, asset } from '../lib/util';
 import { FallingPetals, Sprig } from '../components/flora';
 import { playWelcome } from '../components/Welcome';
 import Icon from '../components/icons';
@@ -26,7 +26,7 @@ export default function Login() {
 
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
-    const em = as === 'email' ? email.trim() : as === 'staff' ? (pick?.email || ACCOUNTS.staff) : ACCOUNTS.admin;
+    const em = as === 'email' ? email.trim() : as === 'staff' ? (pick?.email || ACCOUNTS.staff) : (ACCOUNTS.admin || email.trim());
     playWelcome.arm(as);                          // تجهيز أنيميشن الترحيب قبل ما الجلسة تتغير
     const { error } = await supabase.auth.signInWithPassword({ email: em, password: pass });
     setBusy(false);
@@ -44,7 +44,7 @@ export default function Login() {
         <div className="login-mark">
           <span className="mark-ring" aria-hidden="true" />
           <span className="mark-orbit" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <i key={i} style={{ '--k': i }} />)}</span>
-          <img src="/logo.webp" alt="Artikka Gifts Store" width="200" height="200" />
+          <img src={asset('logo.webp')} alt="Artikka Gifts Store" width="200" height="200" />
         </div>
 
         <div className="login-head">
@@ -57,7 +57,7 @@ export default function Login() {
             <>
               <p className="sheet-title">اختار نوع الدخول</p>
               {OPTIONS.map((o, i) => (
-                <button type="button" key={o.key} className="login-option" style={{ '--i': i }} onClick={() => setAs(o.key)} disabled={o.key === 'staff' ? !staffEnabled : !ACCOUNTS[o.key]}>
+                <button type="button" key={o.key} className="login-option" style={{ '--i': i }} onClick={() => setAs(o.key)} disabled={o.key === 'staff' && !staffEnabled}>
                   <span className="lo-ic" aria-hidden="true">{o.ic}</span>
                   <span className="lo-txt"><b>{o.title}</b><small>{o.sub}</small></span>
                   <span className="lo-go" aria-hidden="true">‹</span>
@@ -81,9 +81,9 @@ export default function Login() {
             <form onSubmit={submit} className={err ? 'shake' : ''} key={err}>
               <button type="button" className="sheet-back" onClick={back}><Icon name="close" size={16} /> رجوع</button>
               <p className="sheet-title">{as === 'admin' ? '🔐 دخول المدير' : as === 'staff' ? (pick ? `🌸 أهلًا يا ${pick.name}` : '🧾 دخول الموظفين') : 'دخول بالإيميل'}</p>
-              {as === 'email' && <input className="input" type="email" dir="ltr" autoComplete="username" placeholder="الإيميل" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />}
+              {(as === 'email' || (as === 'admin' && !ACCOUNTS.admin)) && <input className="input" type="email" dir="ltr" autoComplete="username" placeholder="الإيميل" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />}
               <input className="input pin" type="password" autoComplete="current-password" placeholder="الرقم السري" value={pass}
-                onChange={(e) => setPass(e.target.value)} required autoFocus={as !== 'email'} aria-label="الرقم السري" />
+                onChange={(e) => setPass(e.target.value)} required autoFocus={as === 'staff' || (as === 'admin' && !!ACCOUNTS.admin)} aria-label="الرقم السري" />
               {err && <p className="form-err" role="alert">{err}</p>}
               <button className="btn primary big login-go" disabled={busy}>{busy ? <span className="dots"><i /><i /><i /></span> : 'دخول'}</button>
             </form>
@@ -99,7 +99,7 @@ export default function Login() {
 export function NotConfigured() {
   return (
     <div className="login"><div className="login-col">
-      <div className="login-mark"><img src="/logo.webp" alt="Artikka" width="200" height="200" /></div>
+      <div className="login-mark"><img src={asset('logo.webp')} alt="Artikka" width="200" height="200" /></div>
       <div className="login-sheet">
         <p className="sheet-title">المنصة لسه مش متوصلة بقاعدة البيانات</p>
         <p className="hint">اعمل ملف <code>.env</code> من <code>.env.example</code> وحط فيه بيانات Supabase، أو ضيفها في إعدادات Vercel. الخطوات في <code>README.md</code>.</p>
