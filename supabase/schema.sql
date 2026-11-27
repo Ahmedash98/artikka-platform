@@ -361,6 +361,15 @@ create policy "ann reads: confirm" on public.announcement_reads for insert to au
 create policy "ann reads: admin delete" on public.announcement_reads for delete to authenticated using (public.is_admin());
 
 -- =====================================================================
+--  صلاحيات الوصول للجداول (المستخدمين المسجلين بس — والصفوف بتتحكم فيها RLS فوق)
+--  مكتوبة صريحة عشان متعتمدش على إعداد «Grant API access» في لوحة Supabase
+-- =====================================================================
+revoke all on all tables in schema public from anon;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+-- =====================================================================
 --  التحديث اللحظي (لما موظف يسجل فاتورة، لوحة المدير تتحدث لوحدها)
 -- =====================================================================
 do $$ declare t text; begin
