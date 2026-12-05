@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { api } from '../lib/api';
 import { num, todayStr, downloadFile } from '../lib/util';
 import { PageHead } from '../components/ui';
+import PushCard from '../components/PushCard';
 
 const LISTS = [['employees', 'الموظفين'], ['methods', 'طرق الدفع'], ['sale_cats', 'فئات المبيعات'], ['expense_cats', 'بنود المصروفات'], ['suppliers', 'الموردين']];
 
@@ -122,6 +123,12 @@ export default function Settings() {
                 <option value="staff">موظف</option><option value="admin">مدير</option></select>
             </li>))}</ul>
           <p className="hint">الحسابات الجديدة بتتعمل من Supabase → Authentication → Users، وبتظهر هنا بصلاحية «موظف». متقدرش تغيّر صلاحية حسابك انت.</p>
+        </section>
+
+        <section className="card span2">
+          <div className="card-head"><h3>🔔 الإشعارات</h3></div>
+          <PushCard full />
+          <p className="hint">كل جهاز (موبايل أو كمبيوتر) بيتفعّل لوحده. رحمة وريتاج يفعّلوها من شاشتهم.</p>
         </section>
 
         <section className="card">

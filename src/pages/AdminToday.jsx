@@ -7,6 +7,7 @@ import { PageHead } from '../components/ui';
 import { WhoPicker, PosCard, InvoiceModal } from '../components/sale';
 import { useDay, DayKpis, DayJournal, DaySales, DayOthers } from '../components/day';
 import { RecordForm, TABLES } from '../components/records';
+import PushCard from '../components/PushCard';
 
 export default function AdminToday() {
   const { toast, fail } = useApp();
@@ -39,6 +40,7 @@ export default function AdminToday() {
         {!isToday && <button type="button" className="btn sm accent" onClick={() => setDate(todayStr())}>النهارده</button>}
       </PageHead>
 
+      <PushCard />
       <DayKpis data={day.data} />
 
       <div className="split">

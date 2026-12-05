@@ -410,6 +410,90 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant usage, select on all sequences in schema public to authenticated;
 
 -- =====================================================================
+--  إشعارات الموبايل (Web Push) — بتوصل حتى والمنصة مقفولة
+--  قاعدة البيانات بتبعت الحدث لسيرفر notify على Supabase، وهو اللي يبعت الإشعار.
+--  مفاتيح التشفير (VAPID) والسر بيتعملوا تلقائي ومحدش بيلمسهم.
+-- =====================================================================
+create extension if not exists pg_net;
+
+create table if not exists public.push_config (
+  id              int primary key default 1 check (id = 1),
+  function_url    text,                                   -- لينك سيرفر notify (بيتحط مرة واحدة)
+  webhook_secret  text not null default encode(gen_random_bytes(24), 'hex'),
+  vapid_public    text,                                   -- السيرفر بيعملهم أول ما يشتغل
+  vapid_private   text,
+  subject         text not null default 'mailto:notifications@artikka.app'
+);
+insert into public.push_config (id) values (1) on conflict (id) do nothing;
+alter table public.push_config enable row level security;   -- مفيش policies = محدش يوصله غير السيرفر
+revoke all on public.push_config from anon, authenticated;
+
+-- كل جهاز فعّل الإشعارات
+create table if not exists public.push_subscriptions (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references public.profiles on delete cascade,
+  endpoint    text not null unique,
+  p256dh      text not null,
+  auth        text not null,
+  user_agent  text not null default '',
+  created_at  timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "push: own read" on public.push_subscriptions;
+drop policy if exists "push: own add" on public.push_subscriptions;
+drop policy if exists "push: claim device" on public.push_subscriptions;
+drop policy if exists "push: own remove" on public.push_subscriptions;
+create policy "push: own read" on public.push_subscriptions for select to authenticated using (user_id = auth.uid());
+create policy "push: own add" on public.push_subscriptions for insert to authenticated with check (user_id = auth.uid());
+-- نفس الموبايل ممكن تدخل عليه رحمة وبعدين ريتاج: الجهاز بيتنقل لصاحبة الحساب الحالي
+create policy "push: claim device" on public.push_subscriptions for update to authenticated using (true) with check (user_id = auth.uid());
+create policy "push: own remove" on public.push_subscriptions for delete to authenticated using (user_id = auth.uid());
+
+-- المفتاح العام بس (التطبيق محتاجه عشان يشترك)
+create or replace function public.vapid_public_key() returns text
+language sql stable security definer set search_path = public as $$
+  select vapid_public from public.push_config where id = 1
+$$;
+revoke all on function public.vapid_public_key() from public, anon;
+grant execute on function public.vapid_public_key() to authenticated;
+
+-- بيبعت الحدث لسيرفر notify. أي مشكلة في الإشعار عمرها ما توقف تسجيل فاتورة.
+create or replace function public.push_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare cfg record; payload jsonb; v_deficit numeric;
+begin
+  select * into cfg from public.push_config where id = 1;
+  if cfg.function_url is null then return new; end if;
+  if tg_table_name = 'announcements' then   -- متداخلة عشان new.active مش موجود في باقي الجداول
+    if not new.active then return new; end if;
+  end if;
+  if tg_table_name = 'counts' then
+    -- عجز = اللي المفروض يكون (من اليومية) أكبر من اللي اتعد فعلًا
+    select j.close - new.amount into v_deficit from public.journal(new.date, new.date) j where j.method = new.method;
+    if v_deficit is null or v_deficit < 0.01 then return new; end if;
+    payload := jsonb_build_object('table', 'counts', 'record', to_jsonb(new), 'deficit', v_deficit, 'by', public.my_name());
+  else
+    payload := jsonb_build_object('table', tg_table_name, 'record', to_jsonb(new));
+  end if;
+  perform net.http_post(
+    url := cfg.function_url, body := payload,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', cfg.webhook_secret));
+  return new;
+exception when others then
+  return new;
+end $$;
+
+do $$ declare t text; begin
+  foreach t in array array['sales','expenses','staff_withdrawals','announcements'] loop
+    execute format('drop trigger if exists push_%1$s on public.%1$s', t);
+    execute format('create trigger push_%1$s after insert on public.%1$s for each row execute function public.push_notify()', t);
+  end loop;
+end $$;
+drop trigger if exists push_counts on public.counts;
+create trigger push_counts after insert or update of amount on public.counts
+  for each row execute function public.push_notify();
+
+-- =====================================================================
 --  التحديث اللحظي (لما موظف يسجل فاتورة، لوحة المدير تتحدث لوحدها)
 -- =====================================================================
 do $$ declare t text; begin

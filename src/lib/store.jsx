@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { api, errMsg } from './api';
+import { forgetDevice } from './push';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -62,7 +63,7 @@ export function AppProvider({ children }) {
     return () => { supabase.removeChannel(ch); };
   }, [session, bump, loadSettings]);
 
-  const signOut = useCallback(async () => { await supabase.auth.signOut(); }, []);
+  const signOut = useCallback(async () => { await forgetDevice(); await supabase.auth.signOut(); }, []);
   const saveSettings = useCallback(async (patch) => {
     try { const s = await api.saveSettings(patch); setSettings(s); toast('✔ اتحفظ'); return s; } catch (e) { fail(e); }
   }, [toast, fail]);

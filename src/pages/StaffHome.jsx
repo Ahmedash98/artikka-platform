@@ -5,6 +5,7 @@ import { num, todayStr, initial } from '../lib/util';
 import { Seg } from '../components/ui';
 import Topbar from '../components/Topbar';
 import Icon from '../components/icons';
+import PushCard from '../components/PushCard';
 import { useAnnouncements, useAnnounceGate, AnnounceOverlay } from '../components/announce';
 import { WhoPicker, PosCard, InvoiceModal } from '../components/sale';
 import { useDay, DayKpis, DayJournal, DaySales, DayOthers } from '../components/day';
@@ -35,6 +36,7 @@ export default function StaffHome() {
         </button>
       )}
 
+      <PushCard />
       <DayKpis data={day.data} />
 
       <div className="split">
