@@ -9,10 +9,10 @@ export default function Summary() {
   const { months, month, setMonth } = useMonths();
   const { data, loading, reload } = useLoad(async () => {
     const [from, end] = monthRange(month); const to = minDate(end, todayStr());
-    const [sales, expenses, purchases, staff, personal, j, fixed] = await Promise.all([
+    const [sales, expenses, purchases, staff, personal, j, fixed, transfers] = await Promise.all([
       api.range('sales', from, end), api.range('expenses', from, end), api.range('purchases', from, end),
-      api.range('staff_withdrawals', from, end), api.range('personal', from, end), api.journal(from, to), api.fixed(month)]);
-    return { sales, expenses, purchases, staff, personal, days: shapeJournal(j), fixed };
+      api.range('staff_withdrawals', from, end), api.range('personal', from, end), api.journal(from, to), api.fixed(month), api.range('transfers', from, end)]);
+    return { sales, expenses, purchases, staff, personal, transfers, days: shapeJournal(j), fixed };
   }, [month]);
   if (!data || !settings) return <Loading />;
 
@@ -22,7 +22,8 @@ export default function Summary() {
   const emps = [...new Set([...settings.employees, ...staff.map((s) => s.emp)])];
   const tStaff = sum(staff, (s) => num(s.amount));
   const tFixed = num(fx.rent) + num(fx.elec) + num(fx.ads);
-  const totalExp = tExp + tFixed + tStaff, gross = tSales - tPur, net = gross - totalExp;
+  const tFees = sum(data.transfers || [], (t) => num(t.fee));   // رسوم التحويلات بين المحافظ
+  const totalExp = tExp + tFixed + tStaff + tFees, gross = tSales - tPur, net = gross - totalExp;
   const fund = sum(personal.filter((p) => p.type !== 'سحب'), (p) => num(p.amount)), wd = sum(personal.filter((p) => p.type === 'سحب'), (p) => num(p.amount));
   const openBal = days[0]?.all.open || 0, closeBal = days[days.length - 1]?.all.close || 0, book = openBal + net + fund - wd;
   const maxDay = Math.max(1, ...days.map((d) => d.all.sales));
@@ -63,7 +64,7 @@ export default function Summary() {
           <table className="stmt"><tbody>
             {row('إجمالي المبيعات', fmt(tSales))}{row('(−) المشتريات (بضاعة)', fmt(tPur))}{row('مجمل الربح', fmt(gross), 'sub')}
             <tr className="sec"><td colSpan={2}>المصروفات</td></tr>
-            {row('المصروفات النثرية', fmt(tExp))}{row('الإيجار', fin('rent'))}{row('الكهرباء', fin('elec'))}{row('دعاية وتسويق', fin('ads'))}
+            {row('المصروفات النثرية', fmt(tExp))}{tFees > 0 && row('رسوم التحويلات', fmt(tFees))}{row('الإيجار', fin('rent'))}{row('الكهرباء', fin('elec'))}{row('دعاية وتسويق', fin('ads'))}
             {emps.map((e) => <tr key={e}><td>رواتب ومسحوبات — {e}</td><td className="num">{fmt(sum(staff.filter((s) => s.emp === e), (s) => num(s.amount)))}</td></tr>)}
             {row('إجمالي المصروفات', fmt(totalExp), 'sub')}
             {row('صافي الربح', <span className={net < 0 ? 'bad' : ''}>{fmt(net)}</span>, 'hl')}

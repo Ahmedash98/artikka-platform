@@ -20,7 +20,7 @@ import Welcome from './components/Welcome';
 import { asset } from './lib/util';
 
 const NAV = [
-  { group: 'الشغل اليومي', items: [['/', 'اليوم', 'today'], ['/sales', 'المبيعات', 'sales'], ['/drawer', 'كشف الدرج', 'drawer'], ['/announcements', 'التعميمات', 'announce']] },
+  { group: 'الشغل اليومي', items: [['/', 'اليوم', 'today'], ['/sales', 'المبيعات', 'sales'], ['/drawer', 'كشف الدرج', 'drawer'], ['/transfers', 'التحويلات', 'transfer'], ['/announcements', 'التعميمات', 'announce']] },
   { group: 'الحركات', items: [['/expenses', 'المصروفات', 'expenses'], ['/purchases', 'المشتريات', 'purchases'], ['/withdrawals', 'مسحوبات الموظفين', 'staff'], ['/personal', 'المعاملات الشخصية', 'personal'], ['/notes', 'ملاحظات وحجوزات', 'notes']] },
   { group: 'التحليلات', items: [['/summary', 'الملخص الشهري', 'summary'], ['/perf', 'أداء الموظفين', 'perf'], ['/audit', 'سجل التعديلات', 'audit']] },
   { group: '', items: [['/settings', 'الإعدادات', 'settings']] },
@@ -79,6 +79,7 @@ function Screens() {
           <Route path="/sales" element={<Sales />} />
           <Route path="/drawer" element={<Drawer />} />
           <Route path="/announcements" element={<Announcements />} />
+          <Route path="/transfers" element={<Records table="transfers" key="transfers" />} />
           <Route path="/expenses" element={<Records table="expenses" key="expenses" />} />
           <Route path="/purchases" element={<Records table="purchases" key="purchases" />} />
           <Route path="/withdrawals" element={<Records table="staff_withdrawals" key="staff_withdrawals" />} />

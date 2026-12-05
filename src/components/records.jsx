@@ -13,6 +13,11 @@ const F = {
   by: { k: 'by_name', l: 'سجّلها', t: 'select', src: (s) => [...s.employees, OWNER], def: OWNER },
 };
 export const TABLES = {
+  transfers: { title: 'التحويلات', one: 'تحويل', icon: '🔄', amt: (r) => num(r.amount),
+    fields: [F.date, { k: 'from_method', l: 'من', t: 'select', src: (s) => s.methods, req: true, tag: true }, { k: 'to_method', l: 'إلى', t: 'select', src: (s) => s.methods, req: true, tag: true },
+      F.amount, { k: 'fee', l: 'رسوم التحويل', t: 'number', def: 0 }, F.by, F.note],
+    validate: (r) => (r.from_method === r.to_method ? 'اختار طريقتين مختلفتين' : null),
+    defaults: (s) => ({ from_method: s.methods[1] || s.methods[0], to_method: s.methods[0] }) },
   expenses: { title: 'المصروفات', one: 'مصروف', icon: '💸', amt: (r) => num(r.amount),
     fields: [F.date, { k: 'cat', l: 'البند', t: 'list', src: (s) => s.expense_cats, req: true }, { k: 'descr', l: 'التفاصيل', t: 'text' }, F.amount, F.method, F.by, F.note] },
   purchases: { title: 'المشتريات', one: 'مشتريات', icon: '📦', amt: purTotal, totalCol: true,
@@ -32,7 +37,7 @@ export function RecordForm({ table, record, defaultDate, onClose, onSaved }) {
   const C = TABLES[table];
   const [r, setR] = useState(() => {
     if (record) return { ...record };
-    const o = { date: defaultDate || todayStr() };
+    const o = { date: defaultDate || todayStr(), ...(C.defaults?.(settings) || {}) };
     C.fields.forEach((f) => { if (f.def != null) o[f.k] = f.def; if (f.t === 'select' && f.req && o[f.k] == null) o[f.k] = f.src(settings)[0]; });
     return o;
   });
@@ -47,6 +52,7 @@ export function RecordForm({ table, record, defaultDate, onClose, onSaved }) {
       if (f.req && (v === '' || v == null)) return toast(`اكتب ${f.l}`, 'err');
       row[f.k] = v;
     }
+    const bad = C.validate?.(row); if (bad) return toast(bad, 'err');
     setBusy(true);
     try {
       record ? await api.update(table, record.id, row) : await api.insert(table, row);

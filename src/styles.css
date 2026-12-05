@@ -523,6 +523,16 @@ button.row-main:hover b { color: var(--kraft-600); }
 .ann-strip .icon { color: var(--kraft); animation: ring 4s ease-in-out infinite; transform-origin: 50% 20%; }
 .ann-strip-cta { padding: 3px 12px; border-radius: 999px; background: var(--kraft); color: var(--white); font-size: 13px; font-weight: 700; }
 
+/* transfer between payment methods */
+.transfer-flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; padding: 14px; margin-bottom: 14px; border-radius: var(--r-md); background: var(--sage-100); }
+.transfer-flow .field + .field { margin-top: 0; }
+.transfer-flow .hint { display: block; margin-top: 6px; }
+.swap { width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; background: var(--white); color: var(--kraft-800); font-size: 20px; box-shadow: var(--lift); transition: transform .3s var(--spring); }
+.swap:hover { transform: rotate(180deg); }
+.swap:focus-visible { outline: none; box-shadow: var(--focus); }
+.transfer-sum { background: var(--kraft-100); padding: 10px 12px; border-radius: var(--r-sm); color: var(--ink-2); }
+@media (max-width: 640px) { .transfer-flow { grid-template-columns: 1fr; justify-items: start; } .swap { justify-self: center; transform: rotate(90deg); } }
+
 /* notifications card */
 .push-card { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: var(--gap); border-inline-start: 4px solid var(--kraft); }
 .settings-grid .push-card { margin-bottom: 0; box-shadow: none; background: var(--paper); }

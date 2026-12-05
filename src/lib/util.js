@@ -33,21 +33,24 @@ export const purTotal = (p) => (num(p.qty) || 1) * num(p.price);
 export const initial = (name) => (String(name || '').trim()[0] || '؟');
 
 // شكل يومية الدرج: [{date, m: {method: {...}}, all: {...}}]
-const FLOW = ['sales', 'funding', 'expenses', 'purchases', 'staff', 'withdraw'];
+const FLOW = ['sales', 'funding', 'expenses', 'purchases', 'staff', 'withdraw', 'transfer_in', 'transfer_out'];
 export function shapeJournal(rows) {
   const byDay = new Map();
   for (const r of rows || []) {
     if (!byDay.has(r.day)) byDay.set(r.day, { date: r.day, m: {} });
     const o = { open: num(r.open), close: num(r.close) };
     FLOW.forEach((k) => (o[k] = num(r[k])));
-    o.in = o.sales + o.funding;
-    o.out = o.expenses + o.purchases + o.staff + o.withdraw;
+    o.in = o.sales + o.funding + o.transfer_in;
+    o.out = o.expenses + o.purchases + o.staff + o.withdraw + o.transfer_out;
     byDay.get(r.day).m[r.method] = o;
   }
   const days = [...byDay.values()];
   days.forEach((d) => {
     const ms = Object.values(d.m); const all = {};
     ['open', 'close', 'in', 'out', ...FLOW].forEach((k) => (all[k] = sum(ms, (x) => x[k])));
+    // في الإجمالي: التحويلات حركة داخلية، اللي بيخرج فعلًا هو الرسوم بس
+    all.in = all.sales + all.funding;
+    all.out = all.expenses + all.purchases + all.staff + all.withdraw + (all.transfer_out - all.transfer_in);
     d.all = all;
   });
   return days;

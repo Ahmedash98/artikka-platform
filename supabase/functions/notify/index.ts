@@ -62,6 +62,8 @@ function message(table: string, r: Record<string, any>, deficit?: number, by?: s
       return { to: 'admin', title: `💸 مصروف ${fmt(r.amount)} ج`, body: `${[r.cat, r.descr].filter(Boolean).join(' — ')}${who} · ${r.method}`, url: 'expenses', tag: `exp-${r.id}` };
     case 'staff_withdrawals':
       return { to: 'admin', title: `👥 سحب ${fmt(r.amount)} ج — ${r.emp}`, body: `من ${r.method}${r.note ? ` · ${r.note}` : ''}`, url: 'withdrawals', tag: `wd-${r.id}` };
+    case 'transfers':
+      return { to: 'admin', title: `🔄 تحويل ${fmt(r.amount)} ج`, body: `${r.from_method} ← ${r.to_method}${Number(r.fee) ? ` · رسوم ${fmt(r.fee)}` : ''}${who}`, url: 'transfers', tag: `tr-${r.id}` };
     case 'counts':
       return { to: 'admin', title: `⚠️ عجز ${fmt(deficit)} ج في ${r.method}`, body: `الجرد الفعلي ${fmt(r.amount)} ج${by ? ` — جرد ${by}` : ''}`, url: 'drawer', tag: `count-${r.date}-${r.method}` };
     case 'announcements':

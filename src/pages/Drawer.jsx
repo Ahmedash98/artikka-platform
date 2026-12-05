@@ -57,7 +57,7 @@ export default function Drawer() {
 
       {loading && !data ? <Loading /> : (
         <div className="table-card"><table className="data ledger">
-          <thead><tr><th>التاريخ</th><th>اليوم</th><th>افتتاحي</th><th>(+) مبيعات</th><th>(+) تمويل</th><th>(−) مصروفات</th><th>(−) مشتريات</th><th>(−) موظفين</th><th>(−) سحب شخصي</th>
+          <thead><tr><th>التاريخ</th><th>اليوم</th><th>افتتاحي</th><th>(+) مبيعات</th><th>(+) تمويل</th><th>(−) مصروفات</th><th>(−) مشتريات</th><th>(−) موظفين</th><th>(−) سحب شخصي</th><th>(⇄) تحويلات</th>
             {t === 'all' ? <>{M.map((m) => <th key={m}>ختامي {m}</th>)}<th>الإجمالي آخر اليوم</th><th>عجز / زيادة</th></> : <><th>ختامي</th><th>الجرد الفعلي</th><th>عجز / زيادة</th></>}</tr></thead>
           <tbody>{days.length ? days.map((d) => {
             const o = pick(d); const quiet = !o.in && !o.out;
@@ -65,7 +65,7 @@ export default function Drawer() {
               <tr key={d.date} className={quiet ? 'quiet' : ''}>
                 <td className="num">{dmy(d.date)}</td><td>{dayName(d.date)}</td><td className="num">{fmt(o.open)}</td>
                 <td className="num good">{fmt(o.sales)}</td><td className="num">{fmt(o.funding)}</td><td className="num">{fmt(o.expenses)}</td>
-                <td className="num">{fmt(o.purchases)}</td><td className="num">{fmt(o.staff)}</td><td className="num">{fmt(o.withdraw)}</td>
+                <td className="num">{fmt(o.purchases)}</td><td className="num">{fmt(o.staff)}</td><td className="num">{fmt(o.withdraw)}</td><td className="num">{o.transfer_in || o.transfer_out ? fmt(o.transfer_in - o.transfer_out) : fmt(0)}</td>
                 {t === 'all' ? <>
                   {M.map((m) => <td key={m} className="num">{fmt(d.m[m]?.close || 0)}</td>)}
                   <td className="num strong col-hl">{fmt(o.close)}</td><td><Diff v={dayDiff(d)} /></td>
@@ -79,7 +79,7 @@ export default function Drawer() {
           }) : <tr><td colSpan={20} className="empty">الشهر ده قبل تاريخ بداية الحسابات</td></tr>}</tbody>
           {days.length > 0 && <tfoot><tr><td colSpan={2}>إجمالي الشهر</td><td className="num">{fmt(pick(first).open)}</td>
             <td className="num">{fmt(tot('sales'))}</td><td className="num">{fmt(tot('funding'))}</td><td className="num">{fmt(tot('expenses'))}</td>
-            <td className="num">{fmt(tot('purchases'))}</td><td className="num">{fmt(tot('staff'))}</td><td className="num">{fmt(tot('withdraw'))}</td>
+            <td className="num">{fmt(tot('purchases'))}</td><td className="num">{fmt(tot('staff'))}</td><td className="num">{fmt(tot('withdraw'))}</td><td className="num">{fmt(tot('transfer_in') - tot('transfer_out'))}</td>
             {t === 'all' ? <>{M.map((m) => <td key={m} className="num">{fmt(last.m[m]?.close || 0)}</td>)}<td className="num">{fmt(last.all.close)}</td><td /></> : <><td className="num">{fmt(pick(last).close)}</td><td colSpan={2} /></>}
           </tr></tfoot>}
         </table></div>

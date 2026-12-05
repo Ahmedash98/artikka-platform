@@ -9,14 +9,14 @@ import { CountUp, Sprig } from './flora';
 export function useDay(date) {
   const { isAdmin } = useApp();
   return useLoad(async () => {
-    const [j, sales, expenses, staff, counts, purchases, personal] = await Promise.all([
+    const [j, sales, expenses, staff, counts, purchases, personal, transfers] = await Promise.all([
       api.journal(date, date), api.range('sales', date, date), api.range('expenses', date, date),
       api.range('staff_withdrawals', date, date), api.counts(date, date),
-      isAdmin ? api.range('purchases', date, date) : [], isAdmin ? api.range('personal', date, date) : [],
+      isAdmin ? api.range('purchases', date, date) : [], isAdmin ? api.range('personal', date, date) : [], api.range('transfers', date, date),
     ]);
     const day = shapeJournal(j)[0] || null;
     const cnt = {}; counts.forEach((c) => (cnt[c.method] = num(c.amount)));
-    return { day, sales, expenses, staff, purchases, personal, counts: cnt };
+    return { day, sales, expenses, staff, purchases, personal, transfers, counts: cnt };
   }, [date, isAdmin]);
 }
 
@@ -122,6 +122,7 @@ export function DayOthers({ data, actions }) {
     ...(data?.expenses || []).map((x) => ({ t: 'مصروف', d: [x.cat, x.descr].filter(Boolean).join(' — '), a: -num(x.amount), x, tb: 'expenses' })),
     ...(data?.purchases || []).map((x) => ({ t: 'مشتريات', d: x.item, a: -purTotal(x), x, tb: 'purchases' })),
     ...(data?.staff || []).map((x) => ({ t: 'سحب موظف', d: x.emp, a: -num(x.amount), x, tb: 'staff_withdrawals' })),
+    ...(data?.transfers || []).map((x) => ({ t: 'تحويل', d: `${x.from_method} ← ${x.to_method}${num(x.fee) ? ` (رسوم ${fmt(x.fee)})` : ''}`, a: num(x.amount), x, tb: 'transfers', neutral: true })),
     ...(data?.personal || []).map((x) => ({ t: x.type === 'سحب' ? 'سحب شخصي' : 'تمويل', d: x.note, a: x.type === 'سحب' ? -num(x.amount) : num(x.amount), x, tb: 'personal' })),
   ];
   if (!rows.length) return null;
@@ -131,8 +132,8 @@ export function DayOthers({ data, actions }) {
       <ul className="rows">
         {rows.map((r) => (
           <li key={r.x.id}>
-            <div className="row-main"><b>{r.t}{r.d ? ` — ${r.d}` : ''}</b><small>{r.x.by_name || '—'} · <MethodTag m={r.x.method} /></small></div>
-            <b className={`num ${r.a < 0 ? 'bad' : 'good'}`}>{fmt(r.a)}</b>
+            <div className="row-main"><b>{r.t}{r.d ? ` — ${r.d}` : ''}</b><small>{r.x.by_name || '—'}{r.x.method ? <> · <MethodTag m={r.x.method} /></> : ''}</small></div>
+            <b className={`num ${r.neutral ? '' : r.a < 0 ? 'bad' : 'good'}`}>{r.neutral ? '⇄ ' : ''}{fmt(r.a)}</b>
             {actions?.(r)}
           </li>
         ))}

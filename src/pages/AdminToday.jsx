@@ -53,7 +53,7 @@ export default function AdminToday() {
           <section className="card">
             <div className="card-head"><h3>تسجيل سريع</h3></div>
             <div className="quick">
-              {['expenses', 'purchases', 'staff_withdrawals', 'personal', 'notes'].map((t) => (
+              {['transfers', 'expenses', 'purchases', 'staff_withdrawals', 'personal', 'notes'].map((t) => (
                 <button type="button" key={t} className="btn" onClick={() => setForm({ table: t })}>{TABLES[t].icon} {TABLES[t].one}</button>
               ))}
               <Link className="btn" to="/drawer">🗄️ كشف الدرج</Link>

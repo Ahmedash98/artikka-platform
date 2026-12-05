@@ -136,6 +136,21 @@ create table if not exists public.personal (
 );
 create index if not exists personal_date_idx on public.personal (date);
 
+-- التحويل بين طرق الدفع (مثلًا من محفظة كاش للدرج): مش بيغير إجمالي الفلوس، بيحركها بس
+-- الرسوم (لو فيه) بتتخصم من المصدر وبتتحسب مصروف في الملخص
+create table if not exists public.transfers (
+  id uuid primary key default gen_random_uuid(),
+  date date not null default public.shop_today(),
+  from_method text not null, to_method text not null,
+  amount numeric not null check (amount > 0),
+  fee numeric not null default 0 check (fee >= 0),
+  note text not null default '', by_name text,
+  created_by uuid default auth.uid() references auth.users on delete set null,
+  created_at timestamptz not null default now(),
+  check (from_method <> to_method)
+);
+create index if not exists transfers_date_idx on public.transfers (date);
+
 create table if not exists public.notes (
   id uuid primary key default gen_random_uuid(),
   date date not null default public.shop_today(),
@@ -177,7 +192,7 @@ begin
   return coalesce(new, old);
 end $$;
 do $$ declare t text; begin
-  foreach t in array array['sales','expenses','purchases','staff_withdrawals','personal'] loop
+  foreach t in array array['sales','expenses','purchases','staff_withdrawals','personal','transfers'] loop
     execute format('drop trigger if exists audit_%1$s on public.%1$s', t);
     execute format('create trigger audit_%1$s after update or delete on public.%1$s for each row execute function public.audit_changes()', t);
   end loop;
@@ -193,6 +208,7 @@ alter table public.sales             enable row level security;
 alter table public.expenses          enable row level security;
 alter table public.purchases         enable row level security;
 alter table public.staff_withdrawals enable row level security;
+alter table public.transfers         enable row level security;
 alter table public.personal          enable row level security;
 alter table public.notes             enable row level security;
 alter table public.counts            enable row level security;
@@ -217,7 +233,7 @@ create policy "settings: admin write" on public.settings for update to authentic
 
 -- جداول الموظف يسجل فيها (مبيعات / مصروفات / سحب موظفين)
 do $$ declare t text; begin
-  foreach t in array array['sales','expenses','staff_withdrawals'] loop
+  foreach t in array array['sales','expenses','staff_withdrawals','transfers'] loop
     execute format($f$create policy "%1$s: read" on public.%1$s for select to authenticated
       using (public.is_admin() or date = public.shop_today())$f$, t);
     execute format($f$create policy "%1$s: insert" on public.%1$s for insert to authenticated
@@ -252,9 +268,10 @@ create policy "audit: admin read" on public.audit_log for select to authenticate
 --  يومية الدرج: رصيد كل طريقة دفع يوم بيوم (بتتحسب في قاعدة البيانات)
 --  الموظف بياخد يومية النهارده بس مهما طلب.
 -- =====================================================================
-create or replace function public.journal(p_from date, p_to date)
+drop function if exists public.journal(date, date);   -- عدد الأعمدة اتغير (التحويلات)
+create function public.journal(p_from date, p_to date)
 returns table (day date, method text, open numeric, sales numeric, funding numeric, expenses numeric,
-               purchases numeric, staff numeric, withdraw numeric, close numeric)
+               purchases numeric, staff numeric, withdraw numeric, transfer_in numeric, transfer_out numeric, close numeric)
 language sql stable security definer set search_path = public as $$
   with st as (select * from public.settings where id = 1),
   rng as (
@@ -268,6 +285,8 @@ language sql stable security definer set search_path = public as $$
     union all select e.date, e.method, 'expenses', e.amount from public.expenses e
     union all select u.date, u.method, 'purchases', coalesce(u.qty, 1) * u.price from public.purchases u
     union all select w.date, w.method, 'staff', w.amount from public.staff_withdrawals w
+    union all select t.date, t.from_method, 'transfer_out', t.amount + t.fee from public.transfers t
+    union all select t.date, t.to_method, 'transfer_in', t.amount from public.transfers t
   ),
   mvs as (select mv.* from mv, st where mv.d >= st.start_date),
   meths as (select unnest(st.methods) as m from st union select distinct m from mvs),
@@ -279,7 +298,9 @@ language sql stable security definer set search_path = public as $$
       coalesce(sum(amt) filter (where k = 'purchases'), 0) as purchases,
       coalesce(sum(amt) filter (where k = 'staff'), 0)     as staff,
       coalesce(sum(amt) filter (where k = 'withdraw'), 0)  as withdraw,
-      sum(case when k in ('sales', 'funding') then amt else -amt end) as net
+      coalesce(sum(amt) filter (where k = 'transfer_in'), 0)  as transfer_in,
+      coalesce(sum(amt) filter (where k = 'transfer_out'), 0) as transfer_out,
+      sum(case when k in ('sales', 'funding', 'transfer_in') then amt else -amt end) as net
     from mvs group by d, m
   ),
   days as (select generate_series(rng.f, rng.t, interval '1 day')::date as d from rng where rng.f <= rng.t),
@@ -293,12 +314,13 @@ language sql stable security definer set search_path = public as $$
     select days.d, b0.m, b0.b,
       coalesce(fl.sales, 0) as sales, coalesce(fl.funding, 0) as funding, coalesce(fl.expenses, 0) as expenses,
       coalesce(fl.purchases, 0) as purchases, coalesce(fl.staff, 0) as staff, coalesce(fl.withdraw, 0) as withdraw,
+      coalesce(fl.transfer_in, 0) as transfer_in, coalesce(fl.transfer_out, 0) as transfer_out,
       coalesce(fl.net, 0) as net
     from days cross join b0 left join fl on fl.d = days.d and fl.m = b0.m
   )
   select g.d, g.m,
     g.b + sum(g.net) over w - g.net,
-    g.sales, g.funding, g.expenses, g.purchases, g.staff, g.withdraw,
+    g.sales, g.funding, g.expenses, g.purchases, g.staff, g.withdraw, g.transfer_in, g.transfer_out,
     g.b + sum(g.net) over w
   from g
   window w as (partition by g.m order by g.d rows between unbounded preceding and current row)
@@ -384,7 +406,7 @@ begin
   return new;
 end $$;
 do $$ declare t text; begin
-  foreach t in array array['sales','expenses','staff_withdrawals'] loop
+  foreach t in array array['sales','expenses','staff_withdrawals','transfers'] loop
     execute format('drop trigger if exists force_name_%1$s on public.%1$s', t);
     execute format('create trigger force_name_%1$s before insert on public.%1$s for each row execute function public.force_my_name()', t);
   end loop;
@@ -484,7 +506,7 @@ exception when others then
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['sales','expenses','staff_withdrawals','announcements'] loop
+  foreach t in array array['sales','expenses','staff_withdrawals','transfers','announcements'] loop
     execute format('drop trigger if exists push_%1$s on public.%1$s', t);
     execute format('create trigger push_%1$s after insert on public.%1$s for each row execute function public.push_notify()', t);
   end loop;
@@ -497,7 +519,7 @@ create trigger push_counts after insert or update of amount on public.counts
 --  التحديث اللحظي (لما موظف يسجل فاتورة، لوحة المدير تتحدث لوحدها)
 -- =====================================================================
 do $$ declare t text; begin
-  foreach t in array array['sales','expenses','purchases','staff_withdrawals','personal','counts','settings','notes','announcements','announcement_reads'] loop
+  foreach t in array array['sales','expenses','purchases','staff_withdrawals','personal','counts','settings','notes','announcements','announcement_reads','transfers'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;

@@ -29,7 +29,7 @@ export default function Records({ table }) {
   const cell = (f, r) => {
     const v = r[f.k];
     if (f.t === 'date') return [<td key="d" className="num">{dmy(v)}</td>, <td key="dn">{dayName(v)}</td>];
-    if (f.k === 'method') return <td key={f.k}><MethodTag m={v} /></td>;
+    if (f.k === 'method' || f.tag) return <td key={f.k}><MethodTag m={v} /></td>;
     if (f.k === 'type' && table === 'personal') return <td key={f.k}><span className={`tag ${v === 'سحب' ? 'm-out' : 'm-in'}`}>{v}</span></td>;
     if (f.k === 'status') return <td key={f.k}><button type="button" className={`tag btn-tag ${v === 'تم' ? 'm-in' : 'm-open'}`} onClick={() => toggle(r)}>{v}</button></td>;
     if (f.t === 'number') return <td key={f.k} className="num">{v == null || v === '' ? '' : fmt(v)}</td>;
